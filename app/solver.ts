@@ -11,7 +11,15 @@ export function assembleFrame(model:Model,factors:Record<string,number>={G:1,Q:1
  for(const beam of model.beams){const a=nodes.find(n=>n.id===beam.a)!,b=nodes.find(n=>n.id===beam.b)!;if(Math.hypot(a.x-b.x,a.y-b.y)<1e-6)throw Error('A member has zero length.');const ts=beam.kind==='strut'&&!splitStrutLoads?[0,1]:[0,1,...model.loads.filter(l=>l.beam===beam.id&&l.type!=='distributed').map(l=>l.t)];if(beam.kind!=='strut')for(let i=1;i<divisions;i++)ts.push(i/divisions);const sorted=[...new Set(ts.map(t=>+t.toFixed(10)))].sort((a,b)=>a-b);let prev=a;for(let i=1;i<sorted.length;i++){const t=sorted[i],next=t===1?b:{id:`mesh:${beam.id}:${t}`,x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,joint:'rigid' as const,support:'free' as const};if(t!==1)nodes.push(next);segments.push({beam,a:prev,b:next,t0:sorted[i-1],t1:t});prev=next;}}
  const keys:string[]=[],dof=(key:string)=>{let i=keys.indexOf(key);if(i<0){i=keys.length;keys.push(key);}return i;};
  const rotation=(n:Node,b:Beam,isEnd:boolean)=>dof(`${n.id}:r:${isEnd&&(n.id===b.a?b.releaseA:b.releaseB)?'release:'+b.id:n.joint==='pin'?b.family:n.joint==='hinge'?'hinge:'+b.id:'shared'}`);
- const elements=segments.map(s=>{const {a,b,beam}=s,L=Math.hypot(b.x-a.x,b.y-a.y),c=(b.x-a.x)/L,sn=(b.y-a.y)/L;const indices=[dof(a.id+':x'),dof(a.id+':y'),rotation(a,beam,s.t0===0),dof(b.id+':x'),dof(b.id+':y'),rotation(b,beam,s.t1===1)];const E=beam.E,A=beam.A,I=beam.kind==='strut'?0:beam.I,u=E*A/L,v=12*E*I/L**3,w=6*E*I/L**2,z=4*E*I/L,h=2*E*I/L;const k=[[u,0,0,-u,0,0],[0,v,w,0,-v,w],[0,w,z,0,-w,h],[-u,0,0,u,0,0],[0,-v,-w,0,v,-w],[0,w,h,0,-w,z]];const T=[[c,sn,0,0,0,0],[-sn,c,0,0,0,0],[0,0,1,0,0,0],[0,0,0,c,sn,0],[0,0,0,-sn,c,0],[0,0,0,0,0,1]];let qx=0,qy=0;model.loads.filter(l=>l.beam===beam.id&&l.type==='distributed').forEach(l=>{const f=factors[l.case]??0;qx+=(l.fx*c+l.fy*sn)*f;qy+=(-l.fx*sn+l.fy*c)*f;});const f=[qx*L/2,qy*L/2,qy*L*L/12,qx*L/2,qy*L/2,-qy*L*L/12];if(beam.kind==='strut'&&Math.abs(qy)>1e-9)throw Error('A strut cannot carry transverse distributed load. Use a beam.');return {...s,L,c,sn,indices,k,T,f,qx,qy};});
+ const elements=segments.map(s=>{const {a,b,beam}=s,L=Math.hypot(b.x-a.x,b.y-a.y),c=(b.x-a.x)/L,sn=(b.y-a.y)/L;const indices=[dof(a.id+':x'),dof(a.id+':y'),rotation(a,beam,s.t0===0),dof(b.id+':x'),dof(b.id+':y'),rotation(b,beam,s.t1===1)];const E=beam.E,A=beam.A,I=beam.kind==='strut'?0:beam.I,u=E*A/L,v=12*E*I/L**3,w=6*E*I/L**2,z=4*E*I/L,h=2*E*I/L;const k=[[u,0,0,-u,0,0],[0,v,w,0,-v,w],[0,w,z,0,-w,h],[-u,0,0,u,0,0],[0,-v,-w,0,v,-w],[0,w,h,0,-w,z]];const T=[[c,sn,0,0,0,0],[-sn,c,0,0,0,0],[0,0,1,0,0,0],[0,0,0,c,sn,0],[0,0,0,-sn,c,0],[0,0,0,0,0,1]];// An interior material-mesh point of a strut has one axial DOF. Keeping two
+ // Cartesian translations here introduces an artificial transverse mechanism.
+ if(beam.kind==='strut'&&splitStrutLoads)for(const [end,offset] of [[a,0],[b,3]] as const){
+  if(end.id!==beam.a&&end.id!==beam.b){
+   T[offset][offset]=1;T[offset][offset+1]=0;
+   T[offset+1][offset]=0;T[offset+1][offset+1]=0;
+  }
+ }
+ let qx=0,qy=0;model.loads.filter(l=>l.beam===beam.id&&l.type==='distributed').forEach(l=>{const f=factors[l.case]??0;qx+=(l.fx*c+l.fy*sn)*f;qy+=(-l.fx*sn+l.fy*c)*f;});const f=[qx*L/2,qy*L/2,qy*L*L/12,qx*L/2,qy*L/2,-qy*L*L/12];if(beam.kind==='strut'&&Math.abs(qy)>1e-9)throw Error('A strut cannot carry transverse distributed load. Use a beam.');return {...s,L,c,sn,indices,k,T,f,qx,qy};});
  const size=keys.length,K=Array.from({length:size},()=>Array(size).fill(0)),F=Array(size).fill(0),fixed=new Map<number,number>();
  for(const e of elements)for(let i=0;i<6;i++){for(let j=0;j<6;j++){let kg=0;for(let p=0;p<6;p++)for(let q=0;q<6;q++)kg+=e.T[p][i]*e.k[p][q]*e.T[q][j];K[e.indices[i]][e.indices[j]]+=kg;}for(let p=0;p<6;p++)F[e.indices[i]]+=e.T[p][i]*e.f[p];}
  for(const l of model.loads.filter(l=>l.type!=='distributed')){
@@ -21,7 +29,13 @@ export function assembleFrame(model:Model,factors:Record<string,number>={G:1,Q:1
    if(l.type==='force'){const P=(l.fx*e.c+l.fy*e.sn)*f;e.f[0]+=P*(1-l.t);e.f[3]+=P*l.t;}if(l.type==='force')for(const [o,w] of [[0,1-l.t],[3,l.t]]){F[e.indices[o]]+=l.fx*f*w;F[e.indices[o+1]]+=l.fy*f*w;}continue;
   }
   const e=elements.find(e=>e.beam.id===l.beam&&Math.abs(e.t0-l.t)<1e-8)??elements.find(e=>e.beam.id===l.beam&&Math.abs(e.t1-l.t)<1e-8)!;
-  const atStart=Math.abs(e.t0-l.t)<1e-8,o=atStart?0:3,f=factors[l.case]??0;F[e.indices[o]]+=(l.type==='force'?l.fx:0)*f;F[e.indices[o+1]]+=(l.type==='force'?l.fy:0)*f;F[e.indices[o+2]]+=(l.type==='moment'?l.m:0)*f;
+  const atStart=Math.abs(e.t0-l.t)<1e-8,o=atStart?0:3,f=factors[l.case]??0;
+  if(splitStrutLoads&&member.kind==='strut'&&l.t>1e-8&&l.t<1-1e-8){
+   if(l.type==='moment'&&Math.abs(l.m*f)>1e-10||l.type==='force'&&Math.abs((-l.fx*e.sn+l.fy*e.c)*f)>1e-9)throw Error('An axial-only strut cannot carry an interior transverse force or moment. Use a beam.');
+   if(l.type==='force')F[e.indices[o]]+=(l.fx*e.c+l.fy*e.sn)*f;
+   continue;
+  }
+  F[e.indices[o]]+=(l.type==='force'?l.fx:0)*f;F[e.indices[o+1]]+=(l.type==='force'?l.fy:0)*f;F[e.indices[o+2]]+=(l.type==='moment'?l.m:0)*f;
  }
  for(const n of model.nodes){const x=keys.indexOf(n.id+':x'),y=keys.indexOf(n.id+':y');if(x<0)continue;if(['pinned','fixed','rollerX'].includes(n.support))fixed.set(x,0);if(['pinned','fixed','roller','guided'].includes(n.support))fixed.set(y,(n.settlement??0)/1000);if(['fixed','guided'].includes(n.support))keys.forEach((k,i)=>{if(k.startsWith(n.id+':r:')&&!k.includes(':release:')&&!k.includes(':hinge:'))fixed.set(i,0);});if(n.support==='spring')K[y][y]+=n.spring??10000;}
  return {nodes,elements,keys,K,F,fixed,size};
@@ -54,7 +68,7 @@ export function solve(model:Model,factors:Record<string,number>={G:1,Q:1,W:1}):R
    const jump=pointLoads.filter(l=>Math.abs(l.t-t)<1e-10).reduce((sum,l)=>sum+(l.fx*e.c+l.fy*e.sn)*(factors[l.case]??0),0);if(jump)samples.push({...s,N:N-jump});
   }
  }
- const R=K.map((row,i)=>row.reduce((s,v,j)=>s+v*U[j],0)-F[i]);const reactions=model.nodes.filter(n=>n.support!=='free').map(n=>({node:n.id,fx:R[keys.indexOf(n.id+':x')]??0,fy:n.support==='spring'?-(n.spring??10000)*U[keys.indexOf(n.id+':y')]:R[keys.indexOf(n.id+':y')]??0,m:keys.reduce((s,k,i)=>s+(k.startsWith(n.id+':r:')?R[i]:0),0)}));
+ const R=K.map((row,i)=>row.reduce((s,v,j)=>s+v*U[j],0)-F[i]);const reactions=model.nodes.filter(n=>n.support!=='free').map(n=>({node:n.id,fx:R[keys.indexOf(n.id+':x')]??0,fy:n.support==='spring'?-(n.spring??10000)*(U[keys.indexOf(n.id+':y')]??0):R[keys.indexOf(n.id+':y')]??0,m:keys.reduce((s,k,i)=>s+(k.startsWith(n.id+':r:')?R[i]:0),0)}));
  const nodeDisplacements=model.nodes.map(n=>({node:n.id,ux:U[keys.indexOf(n.id+':x')]??0,uy:U[keys.indexOf(n.id+':y')]??0,rotations:keys.flatMap((key,i)=>key.startsWith(n.id+':r:')?[{key,value:U[i]}]:[])}));
  const result:Result={samples,reactions,nodeDisplacements,maxDisplacement:Math.max(...samples.map(s=>Math.hypot(s.ux,s.uy)))*1000,maxMoment:Math.max(...samples.map(s=>Math.abs(s.M)))};return {...result,applicability:assessResult(model,result)};
 }
