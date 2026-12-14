@@ -344,7 +344,7 @@ function rowBasis(rows:number[][],width:number){
  return basis;
 }
 export function sketchMobility(m:Model){
- const variables=m.nodes.flatMap((n,i)=>[{i,axis:'x' as const},{i,axis:'y' as const}]),{J}=cadJacobian(m,variables,()=>cadTerms(m)),basis=rowBasis(J,variables.length),freedom=variables.map((_,j)=>Math.max(0,1-basis.reduce((sum,q)=>sum+q[j]*q[j],0))),fixedNodes=new Set(m.nodes.filter((_,i)=>freedom[i*2]<1e-7&&freedom[i*2+1]<1e-7).map(n=>n.id));
+ const variables=m.nodes.flatMap((_,i)=>[{i,axis:'x' as const},{i,axis:'y' as const}]),{J}=cadJacobian(m,variables,()=>cadTerms(m)),basis=rowBasis(J,variables.length),freedom=variables.map((_,j)=>Math.max(0,1-basis.reduce((sum,q)=>sum+q[j]*q[j],0))),fixedNodes=new Set(m.nodes.filter((_,i)=>freedom[i*2]<1e-7&&freedom[i*2+1]<1e-7).map(n=>n.id));
  return {rank:basis.length,dof:variables.length-basis.length,fixedNodes,fixedBeams:new Set(m.beams.filter(b=>fixedNodes.has(b.a)&&fixedNodes.has(b.b)).map(b=>b.id))};
 }
 

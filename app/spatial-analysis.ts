@@ -3,7 +3,7 @@ import {validSpatialAnalysisInput} from './spatial-analysis-input.ts';
 import {modelRange} from './analysis-validity.ts';
 import {SpatialSystem} from './spatial-analysis-system.ts';
 import {describeSpatialInstability,SpatialInstabilityError} from './spatial-instability.ts';
-import {addMemberLoad,assembleElement,createElement,cross,endState,minus,norm,plus,recover,times,zero} from './spatial-analysis-element.ts';
+import {addMemberLoad,assembleElement,createElement,cross,endState,norm,plus,recover,times,zero} from './spatial-analysis-element.ts';
 import type {Element,SpatialSample} from './spatial-analysis-element.ts';
 
 export type {SpatialSample} from './spatial-analysis-element.ts';

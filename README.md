@@ -10,9 +10,17 @@ Projects, recovery drafts and named beam presets stay in your browser. There is 
 
 ![Frame Studio reaction results](docs/screenshot.jpg)
 
+## Navigate the studio
+
+Press **Ctrl+K** to search the current workspace, the project menu and model components, even when the tree is closed. Use the arrow keys to select a result and **Enter** to run it. **Ctrl+0** fits the active drawing. Scroll the ribbon or use the arrows to reach tools on narrow screens. The pin collapses the ribbon between commands.
+
+In **2D Model**, the first beam or strut point is a preview. **Esc** cancels it without adding or splitting geometry. The second point commits both endpoints and the new member as one undoable edit.
+
+In **2D Results**, load labels follow the active combination. For a factored value, the tooltip includes the original input. Partial material steps use the accepted load fraction. In **3D Results**, select a support for its signed X, Y and Z force and moment components. On small screens the drawing prioritizes the selected support or the largest reaction, with magnitudes shown as |R| and |M|.
+
 ## Draw and analyse a 3D frame
 
-Open **3D-model** and choose **Beam** or **Strut**. Pick two endpoints on the grid, or enter exact X, Y and Z coordinates in the project length unit. Keep placing points to draw a chain. Press **Enter** to finish. For a second level, select the XY workplane and set its Z offset to the level height. The XZ and YZ planes let you draw elevations.
+Open **3D Model** and choose **Beam** or **Strut**. Pick two endpoints on the grid, or enter exact X, Y and Z coordinates in the project length unit. Keep placing points to draw a chain. Press **Enter** to finish. For a second level, select the XY workplane and set its Z offset to the level height. The XZ and YZ planes let you draw elevations.
 
 Drag in **Orbit** to rotate, use **Pan** to move the view, and scroll to zoom. The view menu switches between isometric, top, front and right. **Fit** brings the whole frame into view.
 
@@ -20,7 +28,7 @@ Use **Joint** to split a member or connect members at a shared 3D intersection. 
 
 **Ctrl-click** two items in either sketch (**Cmd-click** on macOS) to see constraints for that pair next to the pointer. Two joints can connect or align. A joint and a separate member offer point-on-member and midpoint. Two members offer equal length, parallel, perpendicular or collinear. In 3D, **Along X**, **Along Y** and **Along Z** align a member or point pair with the chosen global axis.
 
-In **3D-model → Dimension**, pick a member for its true length, two joints for their true or axis distance, two members for their angle, or a member and a joint for perpendicular distance. Enter a value to drive the sketch. Click a dimension label to edit its value and drag the label to reposition it. Both the 2D and 3D drawings save in the same project.
+In **3D Model → Dimension**, pick a member for its true length, two joints for their true or axis distance, two members for their angle, or a member and a joint for perpendicular distance. Enter a value to drive the sketch. Click a dimension label to edit its value and drag the label to reposition it. Both the 2D and 3D drawings save in the same project.
 
 Select a 3D joint or member to add a load. Open **3D Results** for support reactions, deflection, axial force, two shear components, biaxial bending and torsion. Check any joint for XYZ results or select a member to inspect stations along its length. See [3D element properties, supports and analysis limits](docs/spatial-analysis.md).
 
@@ -46,9 +54,11 @@ See [section data, calculation conventions and controls](docs/sections.md) for d
 
 Use the save icon next to undo/redo. Open **Menu → Projects** to reopen a project, save a copy, archive/restore projects, or import/export JSON. A recovery draft is saved automatically and survives refresh. Named sections and CAD mass inertia values are kept in the local beam library.
 
-**Back up saved projects & beams** exports all named projects (including archived ones) and named beam presets. Save the current draft first, or export it separately. Importing a backup merges it with existing browser data; conflicting IDs are copied to new IDs instead of overwriting an existing project.
+**Back up saved projects and beams** exports all named projects (including archived ones) and named beam presets. Save the current draft first, or export it separately. Importing a backup merges it with existing browser data; conflicting IDs are copied to new IDs instead of overwriting an existing project.
 
 Browser storage uses `localStorage`, not cookies. It can hold full frame models without sending them with web requests. It belongs to the current browser profile and website origin; another device, private browsing, a changed domain, or clearing browser/site data does not retain the same library. Keep JSON backups of important work. The app reports storage failures rather than claiming a failed save succeeded.
+
+If the recovery draft cannot be read, automatic saves leave it untouched until you deliberately save a named project. A visible storage warning means you should export your frame before closing the page.
 
 Exported single-frame JSON uses the same `frame-studio-v1` format as the collaborative edition. To move a frame from there, export its JSON and import it here. Nothing is imported automatically from the shared service.
 
@@ -109,7 +119,8 @@ Other static hosts can also serve `dist/`. `vite preview` is only a local previe
 
 - `app/solver.ts`, `app/plastic.ts`: elastic and material finite element analysis.
 - `app/model.ts`, `app/cad.ts`: model validation and sketch constraints.
-- `app/studio.tsx`: editor interface.
+- `app/studio.tsx`, `app/studio-header.tsx` and `app/project-panel.tsx` provide the editor and project controls.
+- `app/planar-labels.ts` and `app/spatial-labels.ts` place annotations in screen coordinates.
 - `app/local-storage.ts`: browser project, recovery and preset storage.
 - `app/frame-report.ts`, `app/material-report.ts`, `app/report-calculations.ts`: printable worked reports.
 - `app/units.ts`, `app/materials.ts`: display conversions and sourced material presets.

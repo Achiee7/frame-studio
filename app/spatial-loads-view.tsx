@@ -2,7 +2,8 @@ import {useUnits} from './unit-context';
 import {quantity,settingNumber} from './units';
 import type {SpatialModel,Vec3} from './spatial-model';
 import type {SpatialResult} from './spatial-analysis';
-import type {ScreenPoint} from './spatial-projection';
+import type {CanvasSize,ScreenPoint} from './spatial-projection';
+import {supportLabels} from './spatial-labels';
 
 export type Project3D=(point:Vec3)=>ScreenPoint;
 const axes=['x','y','z'] as const;
@@ -110,20 +111,83 @@ export function SpatialLoadOverlay({model,project,labels=true}:{model:SpatialMod
   })}</g>;
 }
 
-export function SpatialReactionOverlay({model,result,project,labels}:{model:SpatialModel;result:SpatialResult;project:Project3D;labels:boolean}){
-  const units=useUnits(),nodes=new Map(model.nodes.map(n=>[n.id,n]));
+type ReactionProps={
+  model:SpatialModel;
+  result:SpatialResult;
+  project:Project3D;
+  labels:boolean;
+  viewport:CanvasSize;
+  selected?:string;
+};
+
+export function SpatialReactionOverlay({model,result,project,labels,viewport,selected}:ReactionProps) {
+  const units=useUnits(),nodes=new Map(model.nodes.map(node=>[node.id,node]));
   const f=quantity(units,'force'),m=quantity(units,'moment');
-  const maxForce=Math.max(0,...result.reactions.map(r=>magnitude(r.force))),maxMoment=Math.max(0,...result.reactions.map(r=>magnitude(r.moment)));
-  return <g pointerEvents="none" aria-label="3D support reactions">{result.reactions.map(r=>{
-    const position=nodes.get(r.id);if(!position)return null;
-    return <g key={r.id}>{axes.map((axis,index)=>{
-      const force=r.force[axis],moment=r.moment[axis];
-      return <g key={axis}>
-        {Math.abs(force)>maxForce*1e-10&&<ForceArrow project={project} position={position} vector={{...origin,[axis]:force}} color={arrowBlue} reaction
-          text={labels?'R'+axis+' '+settingNumber(force/f.factor,units,false)+' '+f.unit:undefined}/>}
-        {Math.abs(moment)>maxMoment*1e-10&&<MomentArrow project={project} position={position} vector={{...origin,[axis]:moment}} color={arrowBlue} pixels={15+index*4} labelShift={-index*8}
-          text={labels?'M'+axis+' '+settingNumber(moment/m.factor,units,false)+' '+m.unit:undefined}/>}
+  const maxForce=Math.max(0,...result.reactions.map(r=>magnitude(r.force)));
+  const maxMoment=Math.max(0,...result.reactions.map(r=>magnitude(r.moment)));
+  const compact=viewport.width<660||viewport.height<380;
+  const supports=result.reactions.flatMap(r=>{
+    const position=nodes.get(r.id);
+    if (!position || !(magnitude(r.force)||magnitude(r.moment))) return [];
+    const screen=project(position);
+    const id=r.id.length>9?r.id.slice(0,8)+'…':r.id;
+    const rows=axes.map(axis=>({
+      axis,
+      force:settingNumber(r.force[axis]/f.factor,units,false),
+      moment:settingNumber(r.moment[axis]/m.factor,units,false),
+    }));
+    const totals=[
+      '|R| '+settingNumber(magnitude(r.force)/f.factor,units,false)+' '+f.unit,
+      '|M| '+settingNumber(magnitude(r.moment)/m.factor,units,false)+' '+m.unit,
+    ];
+    const nameWidth=Math.max(30,7*id.length+13);
+    const forceWidth=6.7*Math.max(f.unit.length+4,...rows.map(row=>row.force.length))+10;
+    const momentWidth=6.7*Math.max(m.unit.length+4,...rows.map(row=>row.moment.length))+10;
+    const width=Math.ceil(nameWidth+forceWidth+momentWidth+10);
+    const compactWidth=nameWidth+Math.ceil(6.5*Math.max(...totals.map(t=>t.length)))+9;
+    return [{...screen,id:r.id,r,displayName:id,position,rows,totals,nameWidth,forceWidth,width,compactWidth}];
+  });
+  const focus=selected??supports.find(s=>magnitude(s.r.force)===maxForce)?.id;
+  const boxes=labels?supportLabels(viewport,supports,model.nodes.map(project),focus):null;
+  return <g pointerEvents="none" aria-label="3D support reactions">
+    {supports.map(({r,position})=><g key={r.id} opacity={compact&&focus!==r.id ? .68 : 1}>
+      {axes.map((axis,index)=>{
+        const force=r.force[axis],moment=r.moment[axis];
+        return <g key={axis}>
+          {Math.abs(force)>maxForce*1e-10&&<ForceArrow project={project} position={position}
+            vector={{...origin,[axis]:force}} color={arrowBlue} reaction pixels={compact?24:40}/>}
+          {Math.abs(moment)>maxMoment*1e-10&&<MomentArrow project={project} position={position}
+            vector={{...origin,[axis]:moment}} color={arrowBlue} pixels={compact?10+index*3:15+index*4}/>}
+        </g>;
+      })}
+    </g>)}
+    {boxes&&supports.map(s=>{
+      const box=boxes.get(s.id);
+      if(!box)return null;
+      const {x,y,width,height}=box;
+      const edgeX=Math.max(x,Math.min(x+width,s.x)),edgeY=Math.max(y,Math.min(y+height,s.y));
+      const forceX=s.nameWidth+s.forceWidth;
+      return <g key={s.id} className="sr-reaction" data-support={s.id}>
+        <title>{s.id+' · '+s.rows.map(row=>'R'+row.axis+' '+row.force+' '+f.unit+' · M'+row.axis+' '+row.moment+' '+m.unit).join(' · ')}</title>
+        <line x1={s.x} y1={s.y} x2={edgeX} y2={edgeY} stroke="var(--info)" strokeDasharray="3 3"/>
+        <g transform={`translate(${x} ${y})`}>
+          <rect width={width} height={height} rx="6" fill="var(--surface)" fillOpacity=".97"
+            stroke={selected===s.id?'var(--accent)':'var(--line)'}/>
+          <text x="8" y={box.compact?25:16} className="sr-reaction-id">{s.displayName}</text>
+          {box.compact?s.totals.map((line,i)=><text key={line} x={s.nameWidth} y={17+15*i}>{line}</text>):<>
+            <g textAnchor="end" className="sr-reaction-units">
+              <text x={forceX} y="16">R ({f.unit})</text>
+              <text x={width-8} y="16">M ({m.unit})</text>
+            </g>
+            <line x1="7" x2={width-7} y1="23" y2="23" stroke="var(--line)"/>
+            {s.rows.map((row,i)=><g key={row.axis} transform={`translate(0 ${38+i*16})`}>
+              <text x="9">{row.axis.toUpperCase()}</text>
+              <text x={forceX} textAnchor="end">{row.force}</text>
+              <text x={width-8} textAnchor="end">{row.moment}</text>
+            </g>)}
+          </>}
+        </g>
       </g>;
-    })}</g>;
-  })}</g>;
+    })}
+  </g>;
 }

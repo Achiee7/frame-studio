@@ -1,4 +1,4 @@
-import {validModel,validBeamPreset,withLoadPositions} from './model';
+import {validModel,validBeamPreset,withLoadPositions} from './model.ts';
 import type {Model,MassProperties} from './model';
 import type {SectionSpec} from './sections';
 
@@ -7,6 +7,24 @@ export const DRAFT_KEY='frame-studio:community:draft:v1';
 export type Project={id:string;name:string;model:Model;createdAt:string;updatedAt:string;archived?:boolean};
 export type BeamPreset={section?:SectionSpec;id:string;name:string;E:number;A:number;I:number;massProperties?:MassProperties;createdAt:string};
 export type Draft={name:string;model:Model;projectId:string|null;dirty:boolean};
+// Immutable model references let a timer, pagehide and beforeunload share
+// one write. Never replace an unreadable draft with the fallback example.
+export function draftWriter(write:(draft:Draft)=>void, previous:Draft|null, readError:string) {
+  return function persist(draft:Draft, explicit=false) {
+    if (readError && !explicit) return readError;
+    if (!explicit && previous && draft.model===previous.model && draft.name===previous.name &&
+        draft.dirty===previous.dirty && draft.projectId===previous.projectId) return '';
+    try {
+      write(draft);
+      previous = draft;
+      readError = '';
+      return '';
+    } catch (error) {
+      return (error as Error).message;
+    }
+  };
+}
+
 export type StorageLike=Pick<Storage,'getItem'|'setItem'>;
 type Library={schemaVersion:1;projects:Project[];beamPresets:BeamPreset[];favorites?:string[]};
 type Backup=Library&{format:'frame-studio-browser-backup-v1';exportedAt:string};

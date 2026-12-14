@@ -79,7 +79,7 @@ function ViewAxes({camera}:{camera:SpatialCamera}){
 }
 
 export function SpatialCanvas({nodes,members,tool,plane,offset,snap,start,selection,showGrid=true,showNames=true,onPoint,onSelect,onSketchPick,highlights=[],renderOverlay,onMemberPoint,onGeometryDrag,mobility,rejected=[],sketchPrompt,supportPicking,onSupportPoint}:SpatialCanvasProps) {
-  const svgRef=useRef<SVGSVGElement>(null),gesture=useRef<Gesture|null>(null),didFit=useRef(false);
+  const svgRef=useRef<SVGSVGElement>(null),gesture=useRef<Gesture|null>(null),autoFit=useRef(true),fittedSize=useRef<CanvasSize|null>(null);
   const [size,setSize]=useState<CanvasSize>({width:800,height:600});
   const [camera,setCamera]=useState<SpatialCamera>(initialCamera);
   const [pointer,setPointer]=useState<ScreenPoint|null>(null);
@@ -107,11 +107,13 @@ export function SpatialCanvas({nodes,members,tool,plane,offset,snap,start,select
     return ()=>observer.disconnect();
   },[]);
   useLayoutEffect(()=>{
-    if(didFit.current)return;
+    if(!autoFit.current)return;
     const rect=svgRef.current?.getBoundingClientRect();
     if(!rect?.width||!rect.height)return;
-    didFit.current=true;
-    if(nodes.length)setCamera(c=>fitCamera(c,nodes,{width:rect.width,height:rect.height}));
+    if(fittedSize.current?.width===rect.width && fittedSize.current?.height===rect.height)return;
+    const viewport={width:rect.width,height:rect.height};
+    fittedSize.current=viewport;
+    if(nodes.length)setCamera(c=>fitCamera(c,nodes,viewport));
   },[nodes,size]);
   useEffect(()=>{
     const el=svgRef.current;if(!el)return;
@@ -120,18 +122,22 @@ export function SpatialCanvas({nodes,members,tool,plane,offset,snap,start,select
       if(gesture.current?.geometry)return;
       const r=el!.getBoundingClientRect();
       setPicker(null);
+      autoFit.current=false;
       setCamera(c=>zoomCamera(c,{width:r.width,height:r.height},{x:e.clientX-r.left,y:e.clientY-r.top},1/wheelZoomFactor(e.deltaY,e.deltaMode,r.height)));
     }
     el.addEventListener('wheel',wheel,{passive:false});
     return ()=>el.removeEventListener('wheel',wheel);
   },[]);
   useEffect(()=>{setPicker(null);},[tool,plane,offset,nodes,members,supportPicking]);
-  const projected=nodes.map(node=>({node,screen:project3D(node,camera,size)})).sort((a,b)=>a.screen.depth-b.screen.depth);
-  const byId=new Map(projected.map(item=>[item.node.id,item]));
-  const segments=members.flatMap(member=>{
-    const a=byId.get(member.a),b=byId.get(member.b);
-    return a&&b?[{member,a,b,depth:(a.screen.depth+b.screen.depth)/2}]:[];
-  }).sort((a,b)=>a.depth-b.depth);
+  const {projected,segments}=useMemo(()=>{
+    const projected=nodes.map(node=>({node,screen:project3D(node,camera,size)})).sort((a,b)=>a.screen.depth-b.screen.depth);
+    const byId=new Map(projected.map(item=>[item.node.id,item]));
+    const segments=members.flatMap(member=>{
+      const a=byId.get(member.a),b=byId.get(member.b);
+      return a&&b?[{member,a,b,depth:(a.screen.depth+b.screen.depth)/2}]:[];
+    }).sort((a,b)=>a.depth-b.depth);
+    return {projected,segments};
+  },[nodes,members,camera,size]);
   const cameraView=(Object.keys(directions) as ViewName[]).find(name=>Math.cos(camera.yaw-directions[name].yaw)>.999999&&Math.abs(camera.pitch-directions[name].pitch)<.001);
   const planeEdgeOn=!grid;
 
@@ -229,12 +235,24 @@ export function SpatialCanvas({nodes,members,tool,plane,offset,snap,start,select
     setPointer(p);
   }
   function move(e:ReactPointerEvent<SVGSVGElement>){
-    const g=gesture.current,p=local(e);setPointer(p);setModified(!!onSketchPick&&(e.ctrlKey||e.metaKey));
+    const g=gesture.current,p=local(e),shortcut=!!onSketchPick&&(e.ctrlKey||e.metaKey);
+    if(!g && !shortcut && !supportPicking && !drawing && !sketchTool){
+      // No readout or highlight can change while crossing empty space.
+      if(tool!=='select'||!hitsAt(p).length){
+        if(pointer)setPointer(null);
+        if(modified)setModified(false);
+        return;
+      }
+    }
+    setPointer(p);setModified(shortcut);
     if(!g||g.id!==e.pointerId)return;
     if(!g.moved&&Math.hypot(p.x-g.origin.x,p.y-g.origin.y)<4)return;
     g.moved=true;const dx=p.x-g.last.x,dy=p.y-g.last.y;g.last=p;setDragging(true);
     if(g.geometry)updateGeometry(g,p,'preview');
-    else if(g.mode==='pan')setCamera(c=>panCamera(c,size,dx,dy));
+    else if(g.mode==='pan'){
+      autoFit.current=false;
+      setCamera(c=>panCamera(c,size,dx,dy));
+    }
     else if(g.mode==='orbit'||(g.mode==='pick'&&tool==='select'&&!g.shortcut))setCamera(c=>({...c,
       yaw:c.yaw-dx*.008,pitch:Math.max(-Math.PI/2,Math.min(Math.PI/2,c.pitch+dy*.008))}));
   }
@@ -259,9 +277,9 @@ export function SpatialCanvas({nodes,members,tool,plane,offset,snap,start,select
     if(hits.length>1){setPicker({screen:p,hits,shortcut:g.shortcut});return;}
     choose(hits[0],p,g.shortcut);
   }
-  function align(view:ViewName){setPicker(null);setCamera(c=>fitCamera({...c,...directions[view]},nodes,size));}
-  function fit(){setPicker(null);setCamera(c=>fitCamera(c,nodes,size));}
-  function zoom(factor:number){setPicker(null);setCamera(c=>zoomCamera(c,size,centerOf(size),factor));}
+  function align(view:ViewName){autoFit.current=true;setPicker(null);setCamera(c=>fitCamera({...c,...directions[view]},nodes,size));}
+  function fit(){autoFit.current=true;setPicker(null);setCamera(c=>fitCamera(c,nodes,size));}
+  function zoom(factor:number){autoFit.current=false;setPicker(null);setCamera(c=>zoomCamera(c,size,centerOf(size),factor));}
 
   return <div className="sp-canvas">
     <svg ref={svgRef} data-sketch-surface="3D" style={{cursor:!dragging&&onGeometryDrag&&tool==='select'&&target&&!modified?'grab':undefined}} className={'sp-canvas-drawing sp-canvas-tool-'+tool+(supportPicking?' is-placing-support':'')+(dragging?' is-dragging':'')} tabIndex={0}
@@ -300,7 +318,7 @@ export function SpatialCanvas({nodes,members,tool,plane,offset,snap,start,select
             <path d="M2 4V2a2 2 0 0 1 4 0v2" fill="none"/><rect x="1" y="4" width="6" height="5" rx="1"/>
           </g>}
           {node.support!=='free'&&<g transform="scale(.72)" color="var(--muted)"><SupportGlyph type={node.support}/></g>}
-          {(active||hot)&&<circle r="9" fill={active?'var(--active)':'var(--active)'} stroke={active?'light-dark(#b76520, #ffb698)':'var(--accent)'} strokeWidth="1"/>}
+          {(active||hot)&&<circle r="9" fill="var(--active)" stroke={active?'light-dark(#b76520, #ffb698)':'var(--accent)'} strokeWidth="1"/>}
           <circle r={node.joint==='rigid'?3.5:5} fill={node.joint==='rigid'?ink:'var(--surface)'} stroke={ink} strokeWidth="1.7"/>
           {node.joint==='pin'&&<circle r="1.6" fill={ink}/>}
           {showNames&&<text className="sp-node-label" x="8" y="-7">{node.id}</text>}
@@ -332,9 +350,9 @@ export function SpatialCanvas({nodes,members,tool,plane,offset,snap,start,select
         {!cameraView&&<option value="" disabled>Orbit view</option>}
         {(Object.keys(directions) as ViewName[]).map(name=><option key={name}>{name}</option>)}
       </select>
-      <button type="button" title="Zoom out" aria-label="Zoom out in 3D" onClick={()=>zoom(zoomButtonFactor)}><ZoomOut size={16}/></button>
-      <button type="button" title="Zoom in" aria-label="Zoom in in 3D" onClick={()=>zoom(1/zoomButtonFactor)}><ZoomIn size={16}/></button>
-      <button type="button" title="Fit model (F)" aria-label="Fit 3D model" onClick={fit}><Maximize size={15}/></button>
+      <button type="button" title="Zoom out" aria-label="Zoom out 3D view" onClick={()=>zoom(zoomButtonFactor)}><ZoomOut size={16}/></button>
+      <button type="button" title="Zoom in" aria-label="Zoom in 3D view" onClick={()=>zoom(1/zoomButtonFactor)}><ZoomIn size={16}/></button>
+      <button type="button" title="Fit model (F or Ctrl+0)" aria-label="Fit 3D model" onClick={fit}><Maximize size={15}/></button>
     </div>
     <ViewAxes camera={camera}/>
     {mobility&&nodes.length>0&&<div className="sp-sketch-legend" aria-label="Sketch constraint colours">

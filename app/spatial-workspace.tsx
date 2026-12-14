@@ -248,7 +248,7 @@ export default function SpatialWorkspace({model, onChange, entry}:{model:Spatial
     const handleKey = (event:KeyboardEvent) => {
       if(review)return;
       const target = event.target as HTMLElement|null;
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('[role="dialog"], .main-menu')) return;
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open], [role="dialog"], .main-menu:not([hidden])')) return;
       if (target?.closest('input,select,textarea,[contenteditable=true]')) return;
       if (target?.closest('button,summary') && (event.key === 'Enter' || event.key === ' ')) return;
       if (event.key === 'Escape') {finish(); event.preventDefault(); return;}

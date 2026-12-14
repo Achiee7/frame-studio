@@ -1,7 +1,7 @@
 import {assessResult} from './analysis-validity';
 import {display} from './units';
 import {useMemo,useState} from 'react';
-import {Download,FileText,ArrowDown,RotateCcw,MoveRight} from 'lucide-react';
+import {Download,FileText,RotateCcw,MoveRight} from 'lucide-react';
 import type {Model} from './model';
 import {solve} from './solver';
 import {loadReversals,reversalEnvelopes} from './reversals';

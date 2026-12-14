@@ -1,7 +1,8 @@
 import {createContext,useContext,useEffect,useId,useRef,useState} from 'react';
 import type {ComponentType,ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {ChevronDown,Pin,PinOff} from 'lucide-react';
+import {ChevronDown,ChevronLeft,ChevronRight,Pin,PinOff} from 'lucide-react';
+import {setupRibbon} from './studio-commands.js';
 import './cad-ribbon.css';
 
 const afterCommand=createContext<()=>void>(()=>{});
@@ -12,12 +13,15 @@ export function CadRibbon({label,children}:{label:string;children:ReactNode}) {
   const [expanded,setExpanded]=useState(false);
   const ref=useRef<HTMLElement>(null),toggleRef=useRef<HTMLButtonElement>(null);
   const visible=pinned||expanded;
+  const scroll=useRef<HTMLDivElement>(null);
+  useEffect(()=>setupRibbon(scroll.current),[]);
+  useEffect(()=>{ if (scroll.current) scroll.current.scrollLeft=0; },[label]);
   useEffect(()=>{
     if(pinned||!expanded)return;
     function outside(e:PointerEvent){if(!ref.current?.contains(e.target as Node))setExpanded(false);}
-    function key(e:KeyboardEvent){if(e.key==='Escape'){setExpanded(false);toggleRef.current?.focus();}}
-    document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',key);
-    return ()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key);};
+    function key(e:KeyboardEvent){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setExpanded(false);toggleRef.current?.focus();}}
+    document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',key,true);
+    return ()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);};
   },[pinned,expanded]);
   function pin(){
     const next=!pinned;
@@ -26,9 +30,12 @@ export function CadRibbon({label,children}:{label:string;children:ReactNode}) {
   }
   return <section data-sketch-surface="ribbon" className={'cad-command-ribbon'+(pinned?' pinned':' auto-hide')} ref={ref} aria-label={label}>
     {!pinned&&<button className="ribbon-reveal" ref={toggleRef} aria-expanded={visible} onClick={()=>setExpanded(!expanded)}>{label}<ChevronDown size={14}/></button>}
-    {visible&&<div className="cad-ribbon-body"><div role="toolbar" aria-label={label} className="cad-ribbon-scroll">
+    <div className="cad-ribbon-body" hidden={!visible}><div ref={scroll} role="toolbar" aria-label={label} className="cad-ribbon-scroll">
       <afterCommand.Provider value={()=>{if(!pinned)setExpanded(false);}}>{children}</afterCommand.Provider>
-    </div><button className="ribbon-pin" aria-label={pinned?'Unpin ribbon':'Pin ribbon'} title={pinned?'Unpin ribbon to collapse it between commands':'Keep the ribbon open'} onClick={pin}>{pinned?<Pin size={15}/>:<PinOff size={15}/>}</button></div>}
+    </div><div className="ribbon-navigation" hidden>
+      <button type="button" aria-label="Previous tools"><ChevronLeft size={16}/></button>
+      <button type="button" aria-label="More tools"><ChevronRight size={16}/></button>
+    </div><button className="ribbon-pin" aria-label={pinned?'Unpin ribbon':'Pin ribbon'} title={pinned?'Unpin ribbon to collapse it between commands':'Keep the ribbon open'} onClick={pin}>{pinned?<Pin size={15}/>:<PinOff size={15}/>}</button></div>
   </section>;
 }
 

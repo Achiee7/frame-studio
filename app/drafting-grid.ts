@@ -20,7 +20,10 @@ export function fitPlanar(nodes:Point[],width:number,height:number,includeOrigin
   const minX=Math.min(...xs),minY=Math.min(...ys);
   const rangeX=Math.max(...xs)-minX,rangeY=Math.max(...ys)-minY;
   const margin=Math.min(hasDimensions?220:170,width*.35);
-  const top=Math.min(160,height*.22),bottom=Math.min(100,height*.15),vertical=height-top-bottom;
+  // Keep space below the lowest joint for supports, labels and view controls.
+  const top=Math.min(116,height*.30,Math.max(70,height*.19));
+  const bottom=Math.min(124,height*.26,Math.max(62,height*.24));
+  const vertical=height-top-bottom;
   const fitX=rangeX>0?(width-margin)/rangeX:Infinity,fitY=rangeY>0?vertical/rangeY:Infinity;
   const scale=rangeX||rangeY?clampDrawingScale(Math.min(fitX,fitY)):68;
   return {scale,x:(width-rangeX*scale)/2-minX*scale,y:top+(vertical+rangeY*scale)/2+minY*scale};

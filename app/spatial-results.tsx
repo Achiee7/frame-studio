@@ -2,6 +2,8 @@ import {useMemo,useRef,useState} from 'react';
 import type {ComponentType} from 'react';
 import {Activity,AlertTriangle,ArrowDownUp,ArrowLeft,ArrowLeftRight,ChartSpline,Check,CircleDot,Eye,GitBranch,Hand,Link2,ListTree,MousePointer2,Orbit,RotateCw,Settings2,TrendingUp} from 'lucide-react';
 import {SpatialCanvas} from './spatial-canvas';
+import type {CanvasSize} from './spatial-projection';
+import {spatialCaption} from './spatial-labels';
 import type {SpatialSelection} from './spatial-canvas';
 import {useSpatialAnalysis} from './spatial-analysis-hook';
 import type {SpatialResult,SpatialSample} from './spatial-analysis';
@@ -65,7 +67,8 @@ function modelExtent(model:SpatialModel) {
 }
 function legendColor(negative:boolean){return negative?'var(--info)':'var(--ok)';}
 
-function MemberDiagrams({project,result,field,peak,scale,labels,selected}:{
+function MemberDiagrams({project,result,field,peak,scale,labels,selected,viewport}:{
+  viewport:CanvasSize;
   project:Project3D;result:SpatialResult;field:Component;peak:Peak|undefined;scale:number;labels:boolean;selected:SpatialSelection;
 }){
   const units=useUnits(),den=Math.abs(peak?.value??0);
@@ -98,15 +101,18 @@ function MemberDiagrams({project,result,field,peak,scale,labels,selected}:{
         addStrip(p,crossing);addStrip(crossing,q);
       }else addStrip(p,q);
     }
+    const caption=labels&&marked ? symbols[field]+' '+fmt(localPeak.v,kind(field),units) : '';
+    const location=spatialCaption(localPeak,caption,viewport,nx<-.25);
     return <g key={member.id}>
       {areas.map((area,i)=>area&&<g key={i}><path d={area} opacity={marked ? .27 : .15} fill={legendColor(i===0)}/>
         <path d={outlines[i]} fill="none" stroke={legendColor(i===0)} strokeWidth={marked?2:1.35}/></g>)}
-      {labels&&marked&&<text className="sr-svg-value" x={localPeak.x+(nx<-.25?-6:6)} y={localPeak.y-5} textAnchor={nx<-.25?'end':'start'}>{symbols[field]} {fmt(localPeak.v,kind(field),units)}</text>}
+      {caption&&<text className="sr-svg-value" {...location}>{caption}</text>}
     </g>;
   })}</g>;
 }
 
-function DeflectedFrame({project,result,factor,labels,peak}:{
+function DeflectedFrame({project,result,factor,labels,peak,viewport}:{
+  viewport:CanvasSize;
   project:Project3D;result:SpatialResult;factor:number;labels:boolean;peak?:Peak;
 }){
   const units=useUnits();
@@ -120,7 +126,8 @@ function DeflectedFrame({project,result,factor,labels,peak}:{
     })}
     {labels&&peak&&(()=>{
       const p=project(addScaled(peak.sample.position,peak.sample.displacement,factor));
-      return <g><circle cx={p.x} cy={p.y} r="3" fill="light-dark(#7451ac, #caa7ff)"/><text className="sr-svg-value" style={{fill:'light-dark(#69429d, #caa7ff)'}} x={p.x+7} y={p.y-6}>{fmt(peak.value,'deflection',units)}</text></g>;
+      const caption=fmt(peak.value,'deflection',units);
+      return <g><circle cx={p.x} cy={p.y} r="3" fill="light-dark(#7451ac, #caa7ff)"/><text className="sr-svg-value" style={{fill:'light-dark(#69429d, #caa7ff)'}} {...spatialCaption(p,caption,viewport)}>{caption}</text></g>;
     })()}
   </g>;
 }
@@ -159,8 +166,8 @@ export default function SpatialResults({model,onBack,onReviewConnections,onInspe
   const sketch=useSpatialSketch(model,onChange??(()=>{}));
   const [dimensions,setDimensions]=useState(true),[constraints,setConstraints]=useState(false);
   const [grid,setGrid]=useState(true),[names,setNames]=useState(true),[loads,setLoads]=useState(true),[values,setValues]=useState(true);
-  const preparation=!model.members.length?'Draw at least one beam or strut in 3D-model to analyse a frame.'
-    :!model.loads?.some(l=>magnitude(l.vector)>0)?'Select a joint or member in 3D-model and choose Add load.':'';
+  const preparation=!model.members.length?'Draw at least one beam or strut in 3D Model to analyse a frame.'
+    :!model.loads?.some(l=>magnitude(l.vector)>0)?'Select a joint or member in 3D Model and choose Add load.':'';
   const {result,error,instability,pending}=useSpatialAnalysis(model,!preparation);
   const [showMotion,setShowMotion]=useState(true);
   const field:Field=mode==='displacement'?'u':mode==='shear'?(direction==='y'?'Vy':'Vz'):mode==='bending'?(direction==='y'?'My':'Mz'):mode==='torsion'?'T':'N';
@@ -244,10 +251,11 @@ export default function SpatialResults({model,onBack,onReviewConnections,onInspe
       <div className="sp-viewport">
         <SpatialCanvas nodes={model.nodes} members={model.members} tool={sections.bulk?'select':nav} plane="XY" offset={0} snap={0} selection={selection}
           highlights={sections.chosen.map(id=>({type:'member',id}))} showGrid={grid} showNames={names} onPoint={()=>{}} onSelect={select}
-          renderOverlay={project=><>{loads&&<SpatialLoadOverlay model={model} project={project} labels={values}/>}
-            {result&&(mode==='reactions'?<SpatialReactionOverlay model={model} result={result} project={project} labels={values}/>:field==='u'?
-              <DeflectedFrame project={project} result={result} factor={factor} labels={values} peak={peak}/>:
-              <MemberDiagrams project={project} result={result} field={field} peak={peak} scale={scale*48} selected={selection} labels={values}/>)}
+          renderOverlay={(project,viewport)=><>{loads&&<SpatialLoadOverlay model={model} project={project} labels={values}/>}
+            {result&&(mode==='reactions'?<SpatialReactionOverlay model={model} result={result} project={project} labels={values} viewport={viewport} selected={selectedNode?.id}/>:field==='u'?
+              <DeflectedFrame project={project} viewport={viewport} result={result} factor={factor} labels={values} peak={peak}/>:
+              <MemberDiagrams project={project} viewport={viewport} result={result} field={field} peak={peak}
+                scale={scale*Math.min(48,.085*Math.min(viewport.width,viewport.height))} selected={selection} labels={values}/>)}
             {selectedMember&&selectedSample&&<SpatialStationAxes project={project} member={selectedMember} showAxes={localAxes}
               position={mode==='displacement'?addScaled(selectedSample.position,selectedSample.displacement,factor):selectedSample.position}/>}
             {!sections.bulk&&<SpatialRuleLayer model={model} project={project} dimensions={dimensions} constraints={constraints}
@@ -256,7 +264,7 @@ export default function SpatialResults({model,onBack,onReviewConnections,onInspe
         {!instability&&(preparation||error)&&<aside className={'sr-alert '+(preparation?'sr-empty':'')} role={preparation?'status':'alert'}>
           <AlertTriangle size={19}/><div><strong>{preparation?'Prepare the 3D model':'3D analysis needs attention'}</strong><p>{preparation||error}</p>
             <div className="sr-alert-actions">{error&&/unstable|equilibrium|attached member|end joints/i.test(error)&&<button onClick={()=>onReviewConnections()}><Link2 size={14}/>Review connections</button>}
-              <button onClick={onBack}><ArrowLeft size={14}/>Back to 3D-model</button></div></div></aside>}
+              <button onClick={onBack}><ArrowLeft size={14}/>Back to 3D Model</button></div></div></aside>}
         {pending&&<div className="sr-legend" role="status">Calculating 3D results…</div>}
         {result&&<div className="sr-legend" aria-label="3D result legend">
           {mode==='reactions'?<><span><i style={{background:'var(--info)'}}/>Support reactions</span>{loads&&<span><i style={{background:'var(--applied-load)'}}/>Applied loads</span>}</>:
@@ -281,6 +289,6 @@ export default function SpatialResults({model,onBack,onReviewConnections,onInspe
       {name:'Applied loads',checked:loads,change:setLoads},{name:'Result values',checked:values,change:setValues},{name:'Selected member axes',checked:localAxes,change:setLocalAxes}])}
     {sections.dialog}
     {onChange&&sketch.menu}
-    <footer className="sp-status"><span>{model.nodes.length} joints · {model.members.length} members · {model.loads?.length??0} loads</span><span>3D linear elastic · small displacements</span></footer>
+    <footer className="sp-status"><span>{model.nodes.length} {model.nodes.length===1?'joint':'joints'} · {model.members.length} {model.members.length===1?'member':'members'} · {model.loads?.length??0} {model.loads?.length===1?'load':'loads'}</span><span>3D linear elastic · small displacements</span></footer>
   </section>;
 }
