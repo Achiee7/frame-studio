@@ -1,6 +1,5 @@
 import NumberInput from './number-input';
 import {getUnits,quantity} from './units';
-import {useState,useEffect} from 'react';
 import type {Model,Load} from './model';
 export const caseNames:Record<string,string>={G:'Permanent',Q:'Variable / operational',W:'Wind'};
 export function ValueField({label,value,unit,onChange,min,max}:{label:string;value:number;unit:string;onChange:(v:number)=>void;min?:number;max?:number}){

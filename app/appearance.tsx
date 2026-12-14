@@ -15,6 +15,7 @@ try {
 function apply() {
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.mode = mode === 'system' ? (system.matches ? 'dark' : 'light') : mode;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.mode==='dark'?'#161f2d':'#ffffff');
 }
 apply();
 system.addEventListener('change', apply);

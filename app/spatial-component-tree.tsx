@@ -1,5 +1,5 @@
 import type {MouseEvent} from 'react';
-import {ArrowDown,CircleDot,Component,GitBranch,Layers3,MoveUpRight,RotateCcw,TrendingDown} from 'lucide-react';
+import {ArrowDown,CircleDot,Component,GitBranch,ListTree,Layers3,MoveUpRight,RotateCcw,TrendingDown} from 'lucide-react';
 import {SupportGlyph,supportTypes} from './support-symbol';
 import type {SpatialModel} from './spatial-model';
 import type {SpatialLoad} from './spatial-analysis-input';
@@ -21,7 +21,7 @@ export default function SpatialComponentTree({model,selected,selectedLoad,highli
   const units=useUnits(),loads=model.loads??[];
   const active=(type:'node'|'member',id:string)=>selected?.type===type&&selected.id===id||type==='member'&&highlightedMembers.includes(id);
   return <nav data-sketch-surface="tree" className="sp-component-tree" aria-label="Model tree">
-    <header>Model tree</header>
+    <header><ListTree size={15}/>Model tree</header>
     <details open>
       <summary><Component size={14}/>Components <span>{model.members.length+model.nodes.length}</span></summary>
       <details className="sp-tree-branch" open>

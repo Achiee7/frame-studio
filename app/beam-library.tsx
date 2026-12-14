@@ -1,4 +1,5 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useMemo,useState} from 'react';
+import StudioDialog from './studio-dialog';
 import {createPortal} from 'react-dom';
 import {Check,ChevronRight,Layers,Plus,Search,Star,X} from 'lucide-react';
 import type {Model} from './model';
@@ -58,17 +59,10 @@ export default function BeamLibrary({model,onChange,...props}:PlanarProps){
 }
 
 export function SectionLibraryDialog(props:BrowserProps & {onClose:()=>void}){
-  useEffect(()=>{
-    function escape(e:KeyboardEvent){if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();e.stopPropagation();props.onClose();}}
-    document.addEventListener('keydown',escape);
-    return ()=>document.removeEventListener('keydown',escape);
-  },[props.onClose]);
-  return createPortal(<div className="modal-backdrop" onClick={props.onClose}>
-    <section className="modal" role="dialog" aria-modal="true" aria-label="Sections" onClick={e=>e.stopPropagation()}>
+  return createPortal(<StudioDialog label="Sections" onClose={props.onClose}>
       <div className="modal-head"><h2>Sections</h2><button aria-label="Close sections" onClick={props.onClose}><X size={20}/></button></div>
       <SectionBrowser {...props}/>
-    </section>
-  </div>,document.body);
+  </StudioDialog>,document.body);
 }
 
 const massFields=[['mass','Mass','kg'],['density','Density','kg/m³'],['specimenLength','CAD specimen length','m'],['ixx','Ixx','kg·m²'],['iyy','Iyy','kg·m²'],['izz','Izz','kg·m²'],['ixy','Ixy','kg·m²'],['ixz','Ixz','kg·m²'],['iyz','Iyz','kg·m²']] as const;

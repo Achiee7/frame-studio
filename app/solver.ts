@@ -53,7 +53,7 @@ export function elasticSystem(model:Model,factors:Record<string,number>={G:1,Q:1
  return {elements,keys,K,F,fixed,size,active,U};
 }
 export function solve(model:Model,factors:Record<string,number>={G:1,Q:1,W:1}):Result {
- const {elements,keys,K,F,size,U}=elasticSystem(model,factors);
+ const {elements,keys,K,F,U}=elasticSystem(model,factors);
  const samples:Sample[]=[];
  for(const e of elements){const d=e.T.map(row=>row.reduce((s,v,j)=>s+v*U[e.indices[j]],0)),end=e.k.map((row,i)=>row.reduce((s,v,j)=>s+v*d[j],0)-e.f[i]);
   const positions=Array.from({length:9},(_,j)=>j/8);

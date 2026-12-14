@@ -37,8 +37,7 @@
   .sp-canvas-readout { font-size:10px; bottom:5px; right:5px; }
 }
 
-.sp-canvas-view, .sp-canvas-picker, .sp-canvas-readout, .sp-canvas-plane-tip,
-.sp-visibility-menu, dialog.sc-review, .sr-legend {
+.sp-canvas-view, .sp-canvas-picker, .sp-canvas-readout, .sp-canvas-plane-tip, dialog.sc-review, .sr-legend {
   background: var(--glass-background, var(--surface));
   box-shadow: var(--glass-shadow, 0 6px 20px #101d2a22);
   -webkit-backdrop-filter: var(--glass-filter);

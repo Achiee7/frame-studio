@@ -20,11 +20,9 @@
 .sketch-edit-actions .remove{color:var(--danger)}
 .spatial-rule-label{cursor:pointer;outline:none;touch-action:none}
 .spatial-rule-label:focus-visible rect{stroke-width:2}
-.sp-toolbar{flex-wrap:wrap}
-@media(max-width:640px){.studio .sub-left{gap:3px}.studio .subbar{padding-inline:7px}.studio .subbar .tab{font-size:11px;padding-inline:5px;min-width:0}.studio .sub-actions{gap:1px}}
 /* Floating tools share one optical treatment and transparency preference. */
 .modal-backdrop > .modal,
-.studio :is(.main-menu, .constraint-popover, .sketch-cursor-popover, .visibility-bar, .section-hover, .inline-editor, .profile-size-editor, .section-target-bar, .modal, .fs-glass-panel),
+.studio :is(.main-menu, .constraint-popover, .sketch-cursor-popover, .visibility-bar, .section-hover, .inline-editor, .profile-size-editor, .section-target-bar),
 .studio .cad-workspace .right-panel.floating-panel,
 .studio .sp-explorer .sp-properties,
 .studio .auto-hide .cad-ribbon-body {

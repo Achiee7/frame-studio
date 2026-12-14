@@ -50,7 +50,7 @@ export default function PlanarRibbon(p:Props){
       <RibbonTool label="Report" description="Choose possible load reversals and generate a worked calculation report." icon={FileText} onClick={p.onReport}/></RibbonGroup>
     </>:<><RibbonGroup label="Build">{group(build)}
       <RibbonTool label="Sections" icon={FolderOpen} description="Browse, edit and assign cross-sections to one or more members." onClick={p.onSections}/>
-    </RibbonGroup><RibbonGroup label="Dimension"><RibbonTool label="Dimension" icon={Ruler} description="Pick a line for length, two lines for angle, two points for spacing, or a line and point for clearance. (L)" active={p.tool==='dimension'} onClick={()=>p.onTool('dimension')}/></RibbonGroup>
+    </RibbonGroup><RibbonGroup label="Measure"><RibbonTool label="Dimension" icon={Ruler} description="Pick a line for length, two lines for angle, two points for spacing, or a line and point for clearance. (L)" active={p.tool==='dimension'} onClick={()=>p.onTool('dimension')}/></RibbonGroup>
     <RibbonGroup label="Constraints" compact>{constraints.map(([id,label,icon,description])=><RibbonTool key={id} small label={label} icon={icon} description={description} active={p.tool==='constraint'&&p.constraint===id} onClick={()=>p.onConstraint(id)}/>)}</RibbonGroup>
     <RibbonGroup label="Forces">{group(loads)}</RibbonGroup>
     <RibbonGroup label="Inspect"><RibbonTool label="Connections" icon={ScanLine} description="Review intersections and check which members share a structural joint." onClick={p.onAudit}/></RibbonGroup></>}
