@@ -22,6 +22,18 @@ near(elastic.applicability.memberUtilisation.beam,elastic.applicability.utilisat
 near(nonlinear.loaded.applicability.memberUtilisation.beam,nonlinear.loaded.applicability.utilisation);
 assert.notEqual(deflectionColor(0),deflectionColor(1));assert.notEqual(deflectionColor(1),stressColor({...root,state:'failed'}));
 let sent=[],received=[];const queue=new LatestAnalysis(job=>sent.push(job),(key,value)=>received.push({key,value}));queue.submit('A',1);queue.submit('B',2);queue.submit('C',3);assert.equal(sent.length,1);queue.complete('A',1);assert.deepEqual(received,[]);assert.equal(sent[1].key,'C');queue.complete('C',3);assert.deepEqual(received,[{key:'C',value:3}]);queue.submit('D',4);queue.stop();queue.complete('D',4);assert.equal(received.length,1);
+// A → B → A while A is still running must display A exactly once.
+const started=[],completed=[];
+const pending=new LatestAnalysis(job=>started.push(job.key),key=>completed.push(key));
+pending.submit('A',1);
+pending.submit('B',2);
+pending.submit('A',1);
+pending.complete('B',2);
+assert.deepEqual(completed,[]);
+pending.complete('A',1);
+pending.complete('A',1);
+assert.deepEqual(started,['A']);
+assert.deepEqual(completed,['A']);
 const key=analysisKey(m,{Q:1}),formatOnly=structuredClone(m);formatOnly.units={force:'N',notation:'scientific',decimalPlaces:2};formatOnly.dimensions=[];assert.equal(analysisKey(formatOnly,{Q:1}),key);formatOnly.loads[0].fy=-6;assert.notEqual(analysisKey(formatOnly,{Q:1}),key);
 m.units={decimalPlaces:2,notation:'decimal'};assert.equal(display(m,12345.6789,'force'),'12.345,68 kN');m.units.notation='scientific';assert.equal(display(m,12345.6789,'force'),'1,23E4 kN');assert.equal(settingNumber(.000001234,getUnits(m)),'1,23E-6');assert.ok(validModel(m));assert.deepEqual(solve(m),elastic);m.units.decimalPlaces=11;assert.equal(validModel(m),false);m.units.decimalPlaces=-1;assert.equal(validModel(m),false);m.units.decimalPlaces=3;m.units.notation='invalid';assert.equal(validModel(m),false);
 console.log('Passed: editable profile snapshots, shape validation/circular coupling, continuous-beam resize, analytical stiffness/stress changes, local material stress/yield history, independent deflection colours, coalesced live solving without stale results, and saved decimal/scientific display precision without physics changes.');

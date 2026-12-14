@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {draftWriter} from '../app/local-storage.ts';
+import {example} from '../app/model.ts';
+
+const writes=[];
+const frame={name:'Frame',model:example('cross'),projectId:null,dirty:false};
+const save=draftWriter(d=>writes.push(d),null,'Unreadable draft');
+assert.equal(save(frame),'Unreadable draft');
+assert.equal(save({...frame,dirty:true}),'Unreadable draft');
+assert.equal(writes.length,0);
+assert.equal(save(frame,true),'');
+assert.deepEqual(writes,[frame]);
+save({...frame});
+assert.equal(writes.length,1);
+const edit={...frame,dirty:true,name:'New title'};
+save(edit);
+save(edit);
+assert.equal(writes.length,2);
+save({...edit,model:example('portal')});
+assert.equal(writes.length,3);
+let attempts=0;
+const retry=draftWriter(()=>{if(++attempts===1)throw Error('Storage full');},null,'');
+assert.equal(retry(frame),'Storage full');
+assert.equal(retry(frame),'');
+assert.equal(attempts,2);
+console.log('Draft protection, retries and duplicate flush checks passed.');
