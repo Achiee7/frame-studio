@@ -1,12 +1,21 @@
 import type {SpatialModel,SpatialNode,Vec3} from './spatial-model.ts';
 import {validSpatialAnalysisInput} from './spatial-analysis-input.ts';
 import {modelRange} from './analysis-validity.ts';
+import type {RangeIssue} from './analysis-validity.ts';
 import {SpatialSystem} from './spatial-analysis-system.ts';
 import {describeSpatialInstability,SpatialInstabilityError} from './spatial-instability.ts';
 import {addMemberLoad,assembleElement,createElement,cross,endState,norm,plus,recover,times,zero} from './spatial-analysis-element.ts';
 import type {Element,SpatialSample} from './spatial-analysis-element.ts';
 
 export type {SpatialSample} from './spatial-analysis-element.ts';
+export class SpatialRangeError extends Error {
+  readonly issue: RangeIssue;
+  constructor(issue: RangeIssue) {
+    super('Member '+issue.beam+' exceeds the small-displacement range of the linear 3D model. A geometrically nonlinear analysis is required.');
+    this.issue = issue;
+  }
+}
+
 export type SpatialResult = {
   nodes:{id:string;displacement:Vec3;rotation:Vec3|null}[];
   reactions:{id:string;force:Vec3;moment:Vec3}[];
@@ -77,8 +86,13 @@ function sampleElement(element:Element,U:number[]){
     for(const left of jumps.has(t)?[true,false]:[false]){
       const result=recover(element,d,end,t,left);
       if(Object.values(result.sample).flatMap(v=>typeof v==='number'?[v]:Object.values(v)).some(v=>!Number.isFinite(v)))throw Error('No finite 3D displacement or member forces could be recovered.');
-      if(result.relative>modelRange.relativeDisplacement||result.rotation>modelRange.rotation||Math.abs(result.strain)>modelRange.strain)
-        throw Error('Member '+element.member.id+' exceeds the small-displacement range of the linear 3D model. A geometrically nonlinear analysis is required.');
+      const beam=element.member.id;
+      if(result.relative>modelRange.relativeDisplacement)
+        throw new SpatialRangeError({beam,kind:'relative-displacement',value:result.relative,limit:modelRange.relativeDisplacement});
+      if(result.rotation>modelRange.rotation)
+        throw new SpatialRangeError({beam,kind:'rotation',value:result.rotation,limit:modelRange.rotation});
+      if(Math.abs(result.strain)>modelRange.strain)
+        throw new SpatialRangeError({beam,kind:'strain',value:Math.abs(result.strain),limit:modelRange.strain});
       samples.push(result.sample);
     }
   }

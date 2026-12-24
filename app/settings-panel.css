@@ -1,0 +1,95 @@
+.modal:has(.settings-switch) {
+  display: flex;
+  flex-direction: column;
+  width: min(736px, 100%);
+  height: min(840px, 85dvh);
+  overflow: hidden;
+}
+.modal:has(.settings-switch) .modal-head { flex: none; margin-bottom: 14px; padding-bottom: 14px; }
+.settings-switch {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--base);
+}
+.settings-switch button { flex: 1; background: transparent; color: var(--muted); border-color: transparent; font-weight: 600; }
+.settings-switch button:hover { color: var(--accent); background: var(--hover); }
+.settings-switch button[aria-pressed=true] {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--line);
+  box-shadow: 0 1px 3px var(--shadow);
+}
+.settings-content { margin: 14px -10px -8px; padding: 3px 10px 8px; overflow-y: auto; overscroll-behavior: contain; }
+.settings-content > .muted, .verification p { color: var(--muted); }
+.verification { font-variant-numeric: tabular-nums; }
+.verification-overview, .verification-score, .verification-actions, .benchmark-outcome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.verification-overview {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 14px;
+  margin: 12px 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.verification [data-passed=true] { color: var(--ok); }
+.verification [data-passed=false], .verification .verification-problem { color: var(--danger); }
+.verification-score strong { font-size: 15px; }
+.verification-score span { display: block; color: var(--muted); font-size: 12px; }
+.verification-actions button { padding: 7px 10px; }
+.verification h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 22px 0 6px;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.benchmark { border-top: 1px solid var(--line); }
+.benchmark summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 6px;
+  cursor: pointer;
+  font-weight: 550;
+  list-style: none;
+}
+.benchmark summary::-webkit-details-marker { display: none; }
+.benchmark summary:hover, .benchmark[open] summary { background: var(--hover); }
+.benchmark-arrow { color: var(--muted); }
+.benchmark[open] .benchmark-arrow { transform: rotate(90deg); }
+.benchmark-outcome { gap: 5px; font-size: 12px; }
+.benchmark-body { padding: 12px; background: var(--surface); overflow-wrap: anywhere; }
+.benchmark-body p + p { margin-top: 5px; }
+.benchmark table { margin-top: 12px; width: 100%; border-collapse: collapse; font-size: 12px; text-align: right; }
+.benchmark th, .benchmark td { padding: 7px 5px; border-top: 1px solid var(--line); }
+.benchmark thead th { color: var(--muted); background: var(--panel); font-weight: 600; }
+.benchmark th:first-child { text-align: left; }
+.benchmark tbody th { width: 35%; font-weight: 500; }
+.benchmark th span { color: var(--muted); white-space: nowrap; }
+.benchmark tr[data-passed=true] { color: var(--ink); }
+.benchmark tr[data-passed=false] { background: var(--danger-bg); }
+.verification-revision { border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 660px) {
+  .settings-switch button { padding: 7px 3px; }
+  .benchmark table, .benchmark tbody { display: block; }
+  .benchmark thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .benchmark tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; text-align: left; }
+  .benchmark tr + tr { margin-top: 12px; }
+  .benchmark tbody th { grid-column: 1 / -1; width: 100%; padding: 8px 0 0; font-weight: 650; }
+  .benchmark td { border: 0; padding: 0; }
+  .benchmark td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 11px; }
+}
+@media (max-width: 410px) {
+  .settings-switch svg { display: none; }
+  .verification-overview { padding: 10px; }
+  .verification-score strong { font-size: 13px; }
+  .benchmark summary { gap: 5px; padding-inline: 1px; }
+}

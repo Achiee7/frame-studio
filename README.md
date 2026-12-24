@@ -10,6 +10,12 @@ Projects, recovery drafts and named beam presets stay in your browser. There is 
 
 ![Frame Studio reaction results](docs/screenshot.jpg)
 
+## Verify the solvers
+
+Open **Main menu → Settings → Solver verification** to run 22 built-in benchmarks in your browser. Expand a case to see the loading, reference calculation, actual result, absolute error and tolerance. **Run again** repeats the calculations. The **JSON** download includes unrounded values, the run time and, on GitHub Pages, the source revision.
+
+The suite covers 2D and 3D elastic frames, material loading and unloading, instability and small-displacement limits. It uses separate example models and leaves your drawing and preferences untouched. A passing run verifies the listed examples only. It cannot certify a project or replace independent engineering review. See the [benchmark calculations and acceptance criteria](docs/verification.md).
+
 ## Navigate the studio
 
 Press **Ctrl+K** to search the current workspace, the project menu and model components, even when the tree is closed. Use the arrow keys to select a result and **Enter** to run it. **Ctrl+0** fits the active drawing. Scroll the ribbon or use the arrows to reach tools on narrow screens. The pin collapses the ribbon between commands.
@@ -114,6 +120,8 @@ Vite uses relative asset paths (`base: './'`), so the same build works at a repo
 Other static hosts can also serve `dist/`. `vite preview` is only a local preview server, not a production hosting service. The workflow follows the [Vite deployment guide](https://vite.dev/guide/static-deploy.html).
 
 ### Tests and source layout
+
+`npm run verify` runs the same benchmark code as Settings and checks the reporting and failure paths. A failed benchmark exits with a nonzero status. The suite also runs under `npm test` before the Pages build.
 
 `npm test` runs analytical beam/truss benchmarks, an independent Python-derived four-arm reference, equilibrium checks, CAD dimensions and constraints, rigid/floating sketch behaviour, load placement, reversals, reports and browser-storage failure/backup tests, analytical plastic bar/bending and unloading benchmarks, failure load factors, independent unit conversions and worked-report trace checks.
 

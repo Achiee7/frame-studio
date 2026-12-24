@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && node scripts/package-source.mjs && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node scripts/run-tests.mjs"
+    "test": "node scripts/run-tests.mjs",
+    "verify": "node scripts/test-verification.mjs"
   },
   "dependencies": {
     "katex": "^0.19.1",

@@ -11,6 +11,7 @@ import {StressGradients,StressLabels,DeflectionField,ResultFieldLegend} from './
 import {UnitContext} from './unit-context';
 import {AppearanceSettings} from './appearance';
 import UnitSettingsPanel from './unit-settings';
+import SettingsPanel from './settings-panel';
 import {getUnits,quantity,display,modelNumber,formatNumber} from './units';
 import MaterialResults,{responseColors,responseLabel} from './material-results';
 import {setupCommands} from './studio-commands.js';
@@ -774,7 +775,18 @@ export default function Studio(){
  {!modal&&notification}
  <input type="file" accept=".json" hidden ref={file} onChange={e=>{if(e.target.files?.[0])importFile(e.target.files[0]);e.target.value='';}}/>
  {modal&&<StudioDialog label={modal} onClose={()=>setModal('')} notice={notification}><div className="modal-head"><div><span className="tiny">FRAME STUDIO</span><h2>{({settings:'Settings',projects:'Your projects',about:'About Frame Studio',help:'Help & shortcuts',audit:'Connection audit',members:'Members',loads:'Loads',constraints:'Beam continuity',dimensions:'CAD dimensions',reversals:'Load reversals and envelopes',beamLibrary:'Sections'} as any)[modal]}</h2></div><button title="Close dialog" onClick={()=>setModal('')}><X size={21}/></button></div>
- {modal==='settings'&&<> <div className="workspace-settings"><AppearanceSettings/><UnitSettingsPanel model={m} onChange={change}/>{!spatialOpen&&<><Toggle label="Show sketch origin" checked={showOrigin} onChange={setShowOrigin}/><Toggle label="Show grid" checked={grid} onChange={setGrid}/><Toggle label={`Snap to adaptive grid (${gridLabel})`} checked={snapGrid} onChange={setSnapGrid}/></>}</div><p className="muted">Unit preferences are saved with the project. Visibility preferences affect this browser.</p></>}
+ {modal==='settings'&&<SettingsPanel>
+   <div className="workspace-settings">
+     <AppearanceSettings/>
+     <UnitSettingsPanel model={m} onChange={change}/>
+     {!spatialOpen&&<>
+       <Toggle label="Show sketch origin" checked={showOrigin} onChange={setShowOrigin}/>
+       <Toggle label="Show grid" checked={grid} onChange={setGrid}/>
+       <Toggle label={`Snap to adaptive grid (${gridLabel})`} checked={snapGrid} onChange={setSnapGrid}/>
+     </>}
+   </div>
+   <p className="muted">Unit preferences are saved with the project. Visibility preferences affect this browser.</p>
+ </SettingsPanel>}
  {modal==='reversals'&&<ReversalPanel model={m} factors={factors} title={title} onReversalChange={(id,allowed)=>edit(d=>d.loads.find(l=>l.id===id)!.canReverse=allowed)}/>}
  {modal==='beamLibrary'&&<BeamLibrary model={m} selected={beam?.id} onClose={()=>setModal('')} onApplyMultiple={section=>{choose('select');setSel(null);setBulkSection(section);setRight(false);setModal('');}} onChange={change} onLibraryChange={()=>setLibraryVersion(v=>v+1)}/>}
 
