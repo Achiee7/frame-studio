@@ -1,8 +1,13 @@
 # Solver verification
 
-**Main menu → Settings → Solver verification** runs 22 benchmarks with 120 checks in a dedicated browser worker. Open any row to inspect the inputs, reasoning and signed results. **Run again** starts a fresh worker. The JSON report contains the unrounded comparisons, UTC completion time and the commit ID when built by GitHub Pages. No open project data enters the suite.
+**Main menu → Settings → Solver verification** runs 22 benchmarks with 120 checks in a dedicated browser worker. **Run again** starts a fresh worker. No open project data enters the suite.
 
-For a local checkout, run `npm ci` and `npm run verify`. The latter runs [the same suite](../app/verification/suite.ts) as the browser. The [test driver](../scripts/test-verification.mjs) also checks repeatability, report serialization, the expected case and check counts and deliberately incorrect inputs to the comparison code. The regular `npm test` command discovers this driver automatically. A failure stops the Pages build.
+1. Open a benchmark to see its input geometry, supports and loads. The diagrams use snapshots taken before solving. Arrow lengths are schematic. Drag a 3D model or use the rotation and reset buttons. The single-fibre example plots the reference stress–strain path.
+2. In a threshold case, choose **Below limit** or **Above limit** to inspect each input. Both trials are always checked.
+3. Read the common inputs under **Reference method**. Select any **Reference** value to see its equation, substitutions and units, or the reason for an expected status. **Show all steps** opens every calculation for that case. Equations use decimal commas and thin spaces between groups of digits. Intermediate values are rounded for display.
+4. Download **JSON** for the captured example inputs (`models`), shared TeX equations (`given`), individual derivations (`checks[].steps`), unrounded comparisons, UTC completion time and the commit ID when built by GitHub Pages.
+
+For a local checkout, run `npm ci` and `npm run verify`. The latter runs [the same suite](../app/verification/suite.ts) as the browser. The [test driver](../scripts/test-verification.mjs) also checks the diagrams, renders every equation with strict KaTeX, verifies repeatability and report serialization, and exercises deliberately incorrect inputs. The regular `npm test` command discovers this driver automatically. A failure stops the Pages build.
 
 ## Reading a pass
 

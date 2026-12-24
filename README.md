@@ -12,7 +12,9 @@ Projects, recovery drafts and named beam presets stay in your browser. There is 
 
 ## Verify the solvers
 
-Open **Main menu → Settings → Solver verification** to run 22 built-in benchmarks in your browser. Expand a case to see the loading, reference calculation, actual result, absolute error and tolerance. **Run again** repeats the calculations. The **JSON** download includes unrounded values, the run time and, on GitHub Pages, the source revision.
+Open **Main menu → Settings → Solver verification** to run 22 built-in benchmarks in your browser. Expand a case to inspect its model and loads. Drag a 3D model to rotate it. Select a value in the **Reference** column to see the worked equations, or choose **Show all steps** to follow the entire case. Each numerical check includes the solver result, absolute error and tolerance.
+
+**Run again** repeats the calculations. The **JSON** download includes the example inputs, reference equations in TeX, unrounded comparisons, the run time and, on GitHub Pages, the source revision.
 
 The suite covers 2D and 3D elastic frames, material loading and unloading, instability and small-displacement limits. It uses separate example models and leaves your drawing and preferences untouched. A passing run verifies the listed examples only. It cannot certify a project or replace independent engineering review. See the [benchmark calculations and acceptance criteria](docs/verification.md).
 
