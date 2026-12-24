@@ -92,7 +92,7 @@ export default function StudioHeader(p:Props) {
     </div>
     <nav hidden={!p.menu} id="main-menu" ref={menu} className="main-menu" aria-label="Project menu">
       <button data-keywords="new open export import backup archive copy project" onClick={()=>open('projects')}><FolderOpen size={17}/>Projects</button>
-      <button data-keywords="appearance theme grid units" onClick={()=>open('settings')}><Settings2 size={17}/>Settings</button>
+      <button data-keywords="appearance theme grid units solver verification validation benchmarks" onClick={()=>open('settings')}><Settings2 size={17}/>Settings</button>
       <button onClick={()=>open('help')}><HelpCircle size={17}/>Help &amp; shortcuts</button>
       <button onClick={()=>open('about')}><FileText size={17}/>About &amp; license</button>
       {p.menu&&<AppearanceSettings/>}
