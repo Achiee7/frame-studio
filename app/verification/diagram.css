@@ -1,0 +1,40 @@
+.model-thumbnail { display: block; width: 76px; height: 40px; }
+.model-graphic { display: block; color: var(--ink); font-family: var(--ui-font); overflow: hidden; }
+.model-graphic text {
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  stroke: var(--canvas-bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.model-graphic text[text-anchor=end] { text-anchor: end; }
+.model-graphic text[text-anchor=start] { text-anchor: start; }
+.model-view {
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--canvas-bg);
+}
+.model-view .model-graphic {
+  width: 100%;
+  background: radial-gradient(circle, color-mix(in srgb,var(--muted) 20%,transparent) 0.8px, transparent 1px) center / 16px 16px;
+}
+.model-graphic[data-orbit=true] { cursor: grab; touch-action: none; user-select: none; }
+.model-graphic[data-orbit=true]:active { cursor: grabbing; }
+.model-view figcaption { text-align: center; padding: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.model-view figcaption b { color: var(--accent); }
+.model-view figcaption b + b { color: var(--actuator); }
+.model-toolbar, .model-toolbar > div { display: flex; align-items: center; gap: 5px; }
+.model-toolbar { flex-wrap: wrap; justify-content: space-between; padding: 7px 10px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 12px; }
+.model-toolbar span { color: var(--muted); margin-right: 4px; }
+.model-toolbar button { min-height: 28px; padding: 4px 7px; }
+.model-toolbar button[aria-pressed=true] { border-color: var(--edge); color: var(--accent); background: var(--active); }
+@media (max-width: 620px) {
+  .model-thumbnail { width: 55px; }
+  .model-toolbar span { display: none; }
+  .model-toolbar button { font-size: 11px; }
+}

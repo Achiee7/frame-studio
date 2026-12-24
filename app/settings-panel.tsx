@@ -1,8 +1,10 @@
-import {useEffect, useState} from 'react';
+import {lazy, Suspense, useEffect, useState} from 'react';
 import type {ReactNode} from 'react';
-import {ChevronRight, CircleCheck, CircleX, Download, ListChecks, RotateCw, SlidersHorizontal} from 'lucide-react';
-import type {CaseResult, Check, VerificationReport} from './verification/checks';
+import {CircleCheck, CircleX, Download, ListChecks, RotateCw, SlidersHorizontal} from 'lucide-react';
+import type {VerificationReport} from './verification/checks';
 import './settings-panel.css';
+
+const Cases = lazy(() => import('./verification/results'));
 
 export default function SettingsPanel({children}: {children: ReactNode}) {
   const [verification, setVerification] = useState(false);
@@ -78,58 +80,11 @@ function VerificationPanel() {
     </div>
     {report && <>
       {!report.passed && <p role="alert" className="verification-problem">At least one benchmark failed. Check the discrepancies before relying on solver results.</p>}
-      <p>Expand a case to compare the solver with its reference. Values are rounded here. Checks use full precision and fixed units.</p>
-      {[...new Set(report.cases.map(c => c.group))].map(group => {
-        const cases = report.cases.filter(c => c.group === group);
-        return <section key={group}>
-          <h3>{group}<span>{cases.filter(c => c.passed).length} / {cases.length}</span></h3>
-          {cases.map(c => <BenchmarkRow key={c.name} result={c}/>)}
-        </section>;
-      })}
+      <p>Open a case to see the model. Select a reference value for its calculation. Displayed values are rounded. Checks use full precision and fixed units.</p>
+      <Suspense fallback={<p>Loading models…</p>}><Cases report={report}/></Suspense>
       <p className="verification-revision">For numerical checks, the absolute error must stay within the listed tolerance.
         {' '}For model limits, a pass means the solver handled the test as expected.
         {revision && <> Source revision <code>{revision.slice(0, 7)}</code>.</>}</p>
     </>}
   </section>;
-}
-
-function BenchmarkRow({result}: {result: CaseResult}) {
-  const {name, setup, reference, checks, passed, problem} = result;
-  return <details className="benchmark" open={!passed}>
-    <summary>
-      <ChevronRight className="benchmark-arrow" size={15}/>
-      <span>{name}</span>
-      <span className="benchmark-outcome" data-passed={passed}>
-        {passed ? <CircleCheck size={14}/> : <CircleX size={14}/>}{passed ? 'Pass' : 'Fail'}
-      </span>
-    </summary>
-    <div className="benchmark-body">
-      <p>{setup}</p>
-      <p>{reference}</p>
-      {problem && <p className="verification-problem">{problem}</p>}
-      {checks.length > 0 && <table aria-label={name}>
-        <thead><tr><th>Check</th><th>Reference</th><th>Solver</th><th>Abs. error</th><th>Tolerance</th></tr></thead>
-        <tbody>{checks.map(check => <CheckRow key={check.label} check={check}/>)}</tbody>
-      </table>}
-    </div>
-  </details>;
-}
-
-const decimal = new Intl.NumberFormat('nl-NL', {maximumSignificantDigits: 7, useGrouping: false});
-const scientific = new Intl.NumberFormat('nl-NL', {maximumSignificantDigits: 4, notation: 'scientific'});
-function value(v: number | string | undefined) {
-  if (typeof v !== 'number') return v ?? '—';
-  if (!v) return '0';
-  return (Math.abs(v) < 0.0001 || Math.abs(v) >= 1e6 ? scientific : decimal).format(v);
-}
-
-function CheckRow({check}: {check: Check}) {
-  const {label, unit, expected, actual, error, tolerance, passed} = check;
-  return <tr data-passed={passed}>
-    <th scope="row">{!passed && <strong>Fail · </strong>}{label}{unit && <span> ({unit})</span>}</th>
-    <td data-label="Reference" title={String(expected)}>{value(expected)}</td>
-    <td data-label="Solver" title={String(actual)}>{value(actual)}</td>
-    <td data-label="Abs. error">{value(error)}</td>
-    <td data-label="Tolerance">{value(tolerance)}</td>
-  </tr>;
 }

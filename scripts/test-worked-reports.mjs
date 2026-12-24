@@ -18,6 +18,9 @@ try{
  assert.equal(texNumber(12345.67),'12{.}345{,}67');
  const model=example('elevator'),study=loadReversals(model,solve,{G:1,Q:1,W:1},[]),html=reportHtml(model,'Worked <frame>',study,[]);
  assert.ok(html.includes('class="katex"'));assert.ok(html.includes('data:font/woff2;base64,'));assert.ok(!/url\((?:fonts\/|https?:)/.test(html));assert.ok(html.includes('From geometry to results'));
+ const fontCount=fs.readFileSync('node_modules/katex/dist/katex.min.css','utf8').match(/@font-face\{/g).length;
+ assert.equal(html.match(/@font-face\{[^}]*data:font\/woff2;base64,/g).length,fontCount);
+ assert.match(html,/\.katex\{font:[^}]*KaTeX_Main/);
  const audit=JSON.parse(html.match(/id="frame-calculation-audit">([^<]*)<\/script>/)[1]);
  audit.active.forEach(i=>assert.ok(Math.abs(audit.K[i].reduce((sum,k,j)=>sum+k*audit.U[j],0)-audit.F[i])<1e-7));
  const geometry={shape:'rectangle',h:100,b:50,tw:0,tf:0,t:0,r:0},props=sectionProperties(geometry),material={...defaultMaterial,fu:undefined,hardening:0},section={id:'qa-rect',name:'Rectangle 100 × 50',category:'Custom',geometry,E:material.E,...props};
